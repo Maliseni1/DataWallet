@@ -1,80 +1,90 @@
-## DataWallet
+<div align="center">
 
-DataWallet is a carrier-agnostic mobile data management platform. It solves the problem of expiring data bundles by allowing users to store, rollover, and gift unused data across multiple networks (ZedMobile, MTN, Airtel).
+# DataWallet
 
-This project is a high-fidelity prototype built on the bleeding edge of the React ecosystem, demonstrating a unified, multi-tenant architecture.
+### One wallet experience for mobile data across network operators.
 
-## 🚀 Tech Stack
+An interactive prototype exploring how people could track, manage, and share mobile data across ZedMobile, MTN, and Airtel.
 
-**Framework**: Next.js 16 (App Router)
+[System Documentation](DOCUMENTATION.md) · [Application source](datawallet/)
 
-**UI Library**: React 19
+</div>
 
-**Styling**: Tailwind CSS v4 (Alpha)
+> **Project status:** Prototype. Account data is stored in memory, and several screens and actions are simulated. This project is not connected to carrier systems and should not be used to manage real accounts or payments.
 
-**Language**: TypeScript
+## Overview
 
-**Build System**: Webpack (Custom config for v4 compatibility)
+DataWallet brings operator-specific data balances and bundle information into a single interface. The dashboard demonstrates operator switching, bundle expiry visibility, wallet balances, and a theme that follows the selected operator. Supporting screens explore profile, linked numbers, transaction history, settings, and help workflows.
 
-## ✨ Key Features
+The application is built with the Next.js App Router. Its only application API currently serves mock account data for the selected operator; there is no production database, authentication service, or carrier integration.
 
-**Multi-Operator Support**: Seamlessly switch between ZedMobile, MTN, and Airtel contexts.
+## Features
 
-**Dynamic Theming**: The UI instantly adapts to the brand colors of the selected operator (Purple/Indigo for ZedMobile, Yellow for MTN, Red for Airtel).
+- **Operator dashboard:** switch between ZedMobile, MTN, and Airtel sample accounts.
+- **Bundle and wallet overview:** inspect remaining data, expiry, wallet balance, and auto-renew status.
+- **Operator-aware styling:** dashboard colors reflect the selected network.
+- **Light and dark appearance:** dark-mode preference is stored in browser local storage.
+- **Prototype flows:** payment dialogs, notifications, profile, linked numbers, settings, help, and transaction details illustrate possible product workflows.
+- **Sample API:** a Next.js route returns account data from an in-memory data module.
 
-**Mock Backend API**: A serverless API route (/api/user/[operatorId]) that simulates database latency and serves operator-specific user data.
+## Technology
 
-**Wallet Logic**: Demonstrates core concepts like wallet balances, bundle expiry tracking, and auto-renewal toggles.
+| Area | Technology |
+| --- | --- |
+| Framework | Next.js 16, App Router |
+| UI | React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4 |
+| Analytics | Vercel Analytics |
 
-**Error Handling**: Robust error states for API failures or missing data.
+## Run Locally
 
-## 🛠️ Getting Started
+### Requirements
 
-Follow these steps to run the project locally.
+- Node.js 20.9 or later
+- npm
 
-Prerequisites
+### Setup
 
-Node.js 18.17.0 or later
-
-Installation
-
-Clone the repository:
-
-git clone [https://github.com/your-username/datawallet.git](https://github.com/your-username/datawallet.git)
-cd datawallet
-
-
-Install dependencies:
-
+```bash
+git clone git@github.com:Maliseni1/DataWallet.git
+cd DataWallet/datawallet
 npm install
-
-
-Run the development server:
-
 npm run dev
+```
 
+Open [http://localhost:3000](http://localhost:3000) in your browser. The Next.js app and its `package.json` are in the `datawallet/` directory.
 
-Open your browser:
-Navigate to http://localhost:3000 to view the application.
+### Production build
 
-## 📂 Project Structure
+```bash
+npm run build
+npm run start
+```
 
-src/
-├── app/
-│   ├── api/          # Serverless API Routes
-│   │   └── user/     # Dynamic route for fetching user data per operator
-│   ├── lib/          # Shared logic and mock database (data.ts)
-│   ├── globals.css   # Global styles (Tailwind v4 imports)
-│   ├── layout.tsx    # Root layout
-│   └── page.tsx      # Main UI (Client Component)
+## Repository Layout
 
+```text
+DataWallet/
+├── DOCUMENTATION.md       # System and developer reference
+├── README.md              # GitHub project overview
+└── datawallet/             # Next.js application
+	├── public/             # Static assets
+	└── src/app/
+		├── api/             # App Router API endpoints
+		├── components/      # Shared dialogs and UI components
+		├── lib/             # Types and in-memory sample data
+		└── ...              # Dashboard and product screens
+```
 
-## 🔮 Future Roadmap
+## Documentation
 
-**Carrier Integration**: Replace mock data with real operator APIs (USSD/REST).
+See [DOCUMENTATION.md](DOCUMENTATION.md) for the architecture, routes, sample API contract, data model, development workflow, and current limitations.
 
-**Admin Dashboard**: A unified view for operators to track rollover stats and churn reduction.
+## Roadmap
 
-**Auth Layer**: User authentication and MSISDN verification.
-
-**Payment Gateway**: Integration for purchasing new bundles directly from the wallet.
+- Replace in-memory sample data with a persistent backend.
+- Add secure sign-in and phone-number verification.
+- Integrate supported carrier APIs for balances, bundles, and rollover.
+- Connect payment and gifting flows to real services.
+- Add automated tests and production observability.
