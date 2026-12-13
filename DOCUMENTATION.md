@@ -1,101 +1,186 @@
-## DataWallet - Developer Documentation
+# DataWallet System Documentation
 
-This document provides an overview of the DataWallet project structure, key architectural decisions, and guidelines for development.
+This document describes the current prototype architecture and provides the practical details needed to run and extend it. For the project summary and quick start, see the [README](README.md).
 
-**1. Project Overview**
+## 1. System Summary
 
-DataWallet is a Next.js 16 application designed as a carrier-agnostic mobile data wallet. It allows users to view balances, rollover data, and gift data across multiple network operators (ZedMobile, MTN, Airtel). The UI is built with React 19 and styled with Tailwind CSS v4 (Alpha).
+DataWallet is a responsive mobile-data wallet interface built to explore how balances and bundles from multiple mobile network operators could be presented in one place. The prototype includes ZedMobile, MTN, and Airtel sample accounts.
 
-**2. Tech Stack**
+The system currently consists of a Next.js web application, one server-side API route, and in-memory sample data. It does not connect to a carrier, payment provider, or persistent database. Some screens and actions are UI demonstrations backed by local component state or fixed sample records.
 
-Framework: Next.js 16 (App Router)
+## 2. Technology and Runtime
 
-UI Library: React 19
+| Area | Implementation |
+| --- | --- |
+| Web framework | Next.js 16 App Router |
+| UI | React 19 |
+| Language | TypeScript |
+| CSS | Tailwind CSS 4 with PostCSS |
+| Analytics | `@vercel/analytics` |
+| Runtime requirement | Node.js 20.9 or later |
 
-Styling: Tailwind CSS v4 (Alpha)
+The Next.js project root is `datawallet/`, where `package.json` is located. No environment variables are required for the current prototype.
 
-Language: TypeScript
+## 3. Architecture
 
-Build System: Webpack (forced via next dev --webpack to support Tailwind v4 alpha)
+The application follows the Next.js App Router layout:
 
-Analytics: Vercel Analytics
+1. `src/app/layout.tsx` defines document metadata, global CSS, the app-wide provider, and Vercel Analytics.
+2. `src/app/providers.tsx` owns the appearance context. It initializes dark mode from browser preference or `localStorage` and exposes a toggle through `useTheme()`.
+3. Page components render the dashboard and supporting product screens. Most are client components because they use React state, browser storage, or event handlers.
+4. The dashboard requests the selected operator account from the internal API route.
+5. `src/app/lib/data.ts` supplies the route with typed, in-memory sample account records.
 
-**3. Folder Structure (src/app)**
+```text
+Browser
+	├── App Router pages and shared components
+	├── Theme context (localStorage for appearance preference)
+	└── GET /api/user/{operatorId}
+				└── In-memory records in src/app/lib/data.ts
+```
 
-The project follows the standard Next.js App Router structure.
+There is no database or external service layer in this version. API changes to the in-memory data do not persist across server restarts, and browser actions do not update a remote account.
 
-layout.tsx: The root layout. It wraps the application in the Providers component (for context) and includes the Vercel Analytics script.
+## 4. Application Routes
 
-page.tsx: The main dashboard (Home). It contains the core wallet logic, operator switching, and the main action buttons.
+| Path | Purpose | Current behavior |
+| --- | --- | --- |
+| `/` | Wallet dashboard | Operator selection, account summary, notifications, and prototype actions. Account summary is fetched from the sample API. |
+| `/login` | Sign-in concept | Presentation-only flow; it does not authenticate a user. |
+| `/profile` | Profile concept | Sample profile UI. |
+| `/linked-numbers` | Linked-number concept | Sample UI; numbers are not verified or managed by a backend. |
+| `/transactions` | Activity history | Fixed sample transactions with a details dialog. |
+| `/settings` | Preferences | Dark-mode preference persists locally; other settings and PIN flow are simulated. |
+| `/help` | Help and support | Prototype support content. |
 
-globals.css: Global styles. It uses the new @theme directive from Tailwind v4 to define operator-specific color variables.
+## 5. Sample API
 
-providers.tsx: A client-side wrapper that contains the ThemeContext. This manages the dark mode state and persists it to localStorage.
+### `GET /api/user/{operatorId}`
 
-components/: Reusable UI components.
+Returns the sample account for a supported operator after a short simulated delay.
 
-PaymentModal.tsx: A modal for simulating transaction flows.
+Supported `operatorId` values are `zedmobile`, `mtn`, and `airtel`.
 
-TransactionDetailsModal.tsx: A modal for viewing transaction history details.
+Example:
 
-lib/: Shared logic and data.
+```bash
+curl http://localhost:3000/api/user/zedmobile
+```
 
-data.ts: Contains the mock database and TypeScript interfaces for AccountData.
+Successful response (`200 OK`):
 
-api/: Serverless API routes.
+```json
+{
+	"walletBalanceMB": 1250,
+	"autoRenew": false,
+	"bundle": {
+		"name": "10GB Monthly (Zed)",
+		"remainingMB": 6700,
+		"expiryDays": 3
+	},
+	"theme": "zed"
+}
+```
 
-user/[operatorId]/route.ts: A dynamic API route that returns mock user data based on the selected operator.
+For an unknown operator, the route returns `404 Not Found` with:
 
-**4. Key Concepts**
+```json
+{ "error": "Operator not found" }
+```
 
-Dynamic Theming
+The response is defined by the `AccountData` type in `src/app/lib/data.ts`. `bundle` may be `null` when an account has no active bundle. This is a prototype contract, not a public or authenticated API.
 
-The app uses a dynamic theming system that changes the color scheme based on the selected operator.
+## 6. Data Model and Appearance
 
-Implementation: CSS variables are defined in globals.css inside the @theme block.
+`src/app/lib/data.ts` exports the following types:
 
-Usage: Components use template literals to switch classes (e.g., bg-indigo-600 for ZedMobile, bg-yellow-500 for MTN).
+- `Bundle`: bundle name, remaining data in MB, and days until expiry.
+- `AccountData`: wallet balance in MB, auto-renew state, optional active bundle, and operator theme key.
+- `UserAccounts`: account records keyed by `zedmobile`, `mtn`, and `airtel`.
 
-Dark Mode
+The same module exports `db`, the sample in-memory data source. Operator-specific dashboard classes are selected by the UI using the account's theme/operator state. The global stylesheet contains shared styles and Tailwind theme configuration.
 
-Dark mode is implemented manually using a React Context (ThemeContext).
+Dark mode is independent of the selected operator. The provider reads and writes the `theme` key in browser `localStorage`; no appearance preference is sent to the server.
 
-It toggles a .dark class on a wrapper div in the Providers component.
+## 7. Repository Structure
 
-It persists the user's preference to localStorage.
+```text
+DataWallet/
+├── README.md
+├── DOCUMENTATION.md
+└── datawallet/
+		├── package.json
+		├── next.config.mjs
+		├── public/
+		└── src/app/
+				├── api/user/[operatorId]/route.ts
+				├── components/
+				│   ├── PaymentModal.tsx
+				│   └── TransactionDetailsModal.tsx
+				├── help/page.tsx
+				├── lib/data.ts
+				├── linked-numbers/page.tsx
+				├── login/page.tsx
+				├── profile/page.tsx
+				├── settings/page.tsx
+				├── transactions/page.tsx
+				├── globals.css
+				├── layout.tsx
+				├── page.tsx
+				└── providers.tsx
+```
 
-Components use conditional logic (e.g., darkModeEnabled ? 'bg-gray-900' : 'bg-white') to render the correct styles.
+## 8. Local Development
 
-Mock Data & API
+From the repository root:
 
-Since this is a prototype, there is no real backend database.
+```bash
+cd datawallet
+npm install
+npm run dev
+```
 
-Data Source: src/app/lib/data.ts acts as the single source of truth.
+Open [http://localhost:3000](http://localhost:3000). Available package scripts:
 
-Fetching: The frontend fetches data from the internal API route /api/user/[operatorId], which adds a simulated network delay before returning data from data.ts.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local Next.js development server. |
+| `npm run build` | Create a production build. |
+| `npm run start` | Serve a previously created production build. |
+| `npm run lint` | Run the lint command configured in `package.json`. |
 
-**5. Development Guidelines**
+There is currently no test script configured in `package.json`.
 
-Adding a New Page
+## 9. Extending the Prototype
 
-Create a new folder in src/app/ (e.g., src/app/rewards/).
+### Add or update a sample operator account
 
-Add a page.tsx file inside it.
+Update the account record and associated types in `src/app/lib/data.ts`. The API route explicitly checks the supported keys, so update its allow-list when introducing a new operator. Update dashboard operator selection and theme styling as well.
 
-Use the 'use client' directive if you need state or hooks.
+### Add a page
 
-Import useTheme from ../providers to access dark mode state.
+Create a route directory and `page.tsx` under `src/app/`. Use a client component only when the page needs client-side state, effects, or browser APIs. Import the theme hook from the appropriate relative path when using global appearance state.
 
-Modifying the Theme
+### Change appearance styles
 
-To change operator colors, edit the @theme block in src/app/globals.css. Tailwind v4 automatically makes these variables available as utility classes (e.g., --color-zed becomes available for background and text utilities).
+Update shared styles in `src/app/globals.css` and the page/component classes that apply operator colors. Keep operator identity styling separate from the user's light/dark preference.
 
-Deployment
+## 10. Deployment
 
-The project is configured for Vercel.
+Deploy the Next.js application using a compatible Node.js hosting platform. Configure the deployment root as `datawallet/`, not the repository root, because that is where the application manifest lives. The current app requires no secrets or environment-specific configuration. Production use requires replacing the sample data and simulated flows with secured backend integrations first.
 
-Build Command: next build (which uses the Webpack configuration from package.json).
+## 11. Limitations and Security Notes
 
-Root Directory: Ensure Vercel is set to the directory containing package.json (e.g., datawallet).
+- All account records and transaction history are sample data; no real user data is fetched or stored.
+- The API route has no authentication, authorization, rate limiting, or persistent storage.
+- Login, payment, gifting, rollover, and carrier operations are not connected to real services.
+- Settings other than appearance are local demonstrations and are not persisted as account preferences.
+- Do not put credentials, payment details, or private user information into this prototype.
 
-Documentation maintained by **Chiza Labs.**
+## 12. Suggested Next Steps
+
+1. Define a backend contract and persistence model for users, operators, bundles, and transactions.
+2. Add authentication, phone-number verification, and authorization before exposing account data.
+3. Integrate carrier APIs behind a server-side adapter and handle unavailable or stale operator data.
+4. Connect payment and gifting workflows to validated services with auditable transaction states.
+5. Add automated tests for API validation, account rendering, and important user flows.
